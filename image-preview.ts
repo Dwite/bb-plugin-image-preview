@@ -300,6 +300,27 @@ function isImageFileUrl(value: string): boolean {
   }
 }
 
+// An <img> can only load a scheme the page itself may fetch. BB renders chat over
+// http(s), and a local-file link in a message arrives as `file://…` (BB's markdown
+// resolves local paths that way so clicking opens them in the desktop shell). Loading
+// that from an http document is blocked by the browser, so turning such a link into a
+// thumbnail produces a permanently broken image. Preview only what can actually load:
+// fetchable schemes, plus the document's own scheme for a file:// hosted page.
+function isDisplayableImageUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value, window.location.href);
+    return (
+      protocol === "http:" ||
+      protocol === "https:" ||
+      protocol === "data:" ||
+      protocol === "blob:" ||
+      protocol === window.location.protocol
+    );
+  } catch {
+    return false;
+  }
+}
+
 function findMessageAncestor(element: Element): Element | null {
   let current = element.parentElement;
   while (current) {
@@ -503,6 +524,7 @@ function addImageLinkPreview(
 
   const href = link.href || link.getAttribute("href") || "";
   if (!isImageFileUrl(href)) return;
+  if (!isDisplayableImageUrl(href)) return;
   if (link.querySelector("img")) return;
 
   const image = document.createElement("img");
