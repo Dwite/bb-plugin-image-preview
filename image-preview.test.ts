@@ -160,4 +160,21 @@ describe("mountImagePreview", () => {
 
     dispose();
   });
+
+  it("leaves a file:// image link alone, because an http page cannot load it", () => {
+    const message = document.createElement("article");
+    message.dataset.messageId = "message-3";
+    const link = document.createElement("a");
+    link.href = "file:///Users/someone/project/artifacts/screenshot.png";
+    link.textContent = "screenshot.png";
+    message.append(link);
+    document.body.append(message);
+
+    const dispose = mountImagePreview(new AbortController().signal);
+
+    expect(link.querySelector("img")).toBeNull();
+    expect(link.dataset.bbImagePreviewLink).toBeUndefined();
+
+    dispose();
+  });
 });
