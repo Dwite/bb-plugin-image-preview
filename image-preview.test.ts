@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { isChatImage, LIGHTBOX_ID, mountImagePreview } from "./image-preview";
+import { isChatImage, LIGHTBOX_ID, mountImagePreview, resolveLocalImageSource } from "./image-preview";
 
 const IMAGE_SOURCE = "data:image/png;base64,deadbeef";
 
@@ -159,5 +159,32 @@ describe("mountImagePreview", () => {
     );
 
     dispose();
+  });
+});
+
+describe("resolveLocalImageSource", () => {
+  const page = "/projects/proj_1/threads/thr_abc123";
+
+  it("maps a file:// link to the thread host-files route", () => {
+    expect(
+      resolveLocalImageSource(
+        "file:///Users/nkls/.bb-machines/nkls.getbb.app/thread-storage/thr_abc123/previews/live/table.png",
+        page,
+      ),
+    ).toBe(
+      "/api/v1/threads/thr_abc123/host-files/Users/nkls/.bb-machines/nkls.getbb.app/thread-storage/thr_abc123/previews/live/table.png",
+    );
+  });
+
+  it("keeps non-ASCII and spaces encoded once", () => {
+    expect(resolveLocalImageSource("file:///Volumes/Data%20M5/%D0%9F/a%20b.png", page)).toBe(
+      "/api/v1/threads/thr_abc123/host-files/Volumes/Data%20M5/%D0%9F/a%20b.png",
+    );
+  });
+
+  it("leaves http, data and non-thread pages untouched", () => {
+    expect(resolveLocalImageSource("https://x.test/a.png", page)).toBe("https://x.test/a.png");
+    expect(resolveLocalImageSource(IMAGE_SOURCE, page)).toBe(IMAGE_SOURCE);
+    expect(resolveLocalImageSource("file:///a.png", "/settings")).toBe("file:///a.png");
   });
 });
