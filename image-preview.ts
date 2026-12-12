@@ -292,6 +292,30 @@ function imageSource(image: HTMLImageElement): string {
   return image.currentSrc || image.getAttribute("src") || "";
 }
 
+const THREAD_PATH_PATTERN = /\/threads\/(thr_[A-Za-z0-9_-]+)/;
+
+/**
+ * bb renders links to absolute host paths as file:// URLs (a click opens the file
+ * in bb). A browser can't load file:// as an <img> source, so map such a link to
+ * the server route that reads files on the thread's host.
+ */
+export function resolveLocalImageSource(href: string, pathname = window.location.pathname): string {
+  if (!/^file:/i.test(href)) return href;
+  const thread = THREAD_PATH_PATTERN.exec(pathname);
+  if (!thread) return href;
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return href;
+  }
+  if (url.hostname) return href;
+  const filePath = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  if (!filePath) return href;
+  const encoded = filePath.split("/").map(encodeURIComponent).join("/");
+  return `/api/v1/threads/${encodeURIComponent(thread[1])}/host-files/${encoded}`;
+}
+
 function isImageFileUrl(value: string): boolean {
   try {
     return IMAGE_FILE_PATTERN.test(new URL(value, window.location.href).pathname);
@@ -506,7 +530,7 @@ function addImageLinkPreview(
   if (link.querySelector("img")) return;
 
   const image = document.createElement("img");
-  image.src = href;
+  image.src = resolveLocalImageSource(href);
   image.alt = link.textContent?.trim() || "Image preview";
   image.loading = "lazy";
   image.decoding = "async";
