@@ -395,7 +395,6 @@ function createLightbox(): Lightbox {
   root.id = LIGHTBOX_ID;
   root.hidden = true;
   root.setAttribute("role", "dialog");
-  root.setAttribute("aria-modal", "true");
   root.setAttribute("aria-label", "Image preview");
 
   const dialog = document.createElement("div");
@@ -760,6 +759,8 @@ export function mountImagePreview(signal: AbortSignal): () => void {
     lightbox.previousButton.hidden = activeGallery.items.length < 2;
     lightbox.nextButton.hidden = activeGallery.items.length < 2;
     lightbox.root.setAttribute("aria-label", `Image preview: ${label}`);
+    // bb disables its shortcuts while any aria-modal="true" element is in the DOM, even a hidden one.
+    lightbox.root.setAttribute("aria-modal", "true");
     lightbox.root.hidden = false;
   };
 
@@ -768,6 +769,7 @@ export function mountImagePreview(signal: AbortSignal): () => void {
     if (!lightbox || lightbox.root.hidden) return;
 
     lightbox.root.hidden = true;
+    lightbox.root.removeAttribute("aria-modal");
     lightbox.image.removeAttribute("src");
     lightbox.caption.textContent = "";
     lightbox.counter.textContent = "";

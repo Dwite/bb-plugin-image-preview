@@ -69,12 +69,14 @@ describe("mountImagePreview", () => {
 
     const lightbox = document.getElementById(LIGHTBOX_ID) as HTMLDivElement;
     expect(lightbox.hidden).toBe(false);
+    expect(lightbox.getAttribute("aria-modal")).toBe("true");
     expect(lightbox.querySelector(".bb-image-preview-expanded")?.getAttribute("src")).toBe(
       image.src,
     );
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(lightbox.hidden).toBe(true);
+    expect(lightbox.hasAttribute("aria-modal")).toBe(false);
 
     dispose();
     expect(image.dataset.bbImagePreview).toBeUndefined();
